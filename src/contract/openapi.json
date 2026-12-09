@@ -1,0 +1,2764 @@
+{
+  "components": {
+    "parameters": {
+      "CsrfToken": {
+        "description": "Raw in-memory token returned by GET /api/auth/session; the server stores only its SHA-256 hash.",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "required": true,
+        "schema": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "IdempotencyKey": {
+        "description": "Stable key for one logical actor + method + canonical-path mutation.",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": true,
+        "schema": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "SessionId": {
+        "description": "Opaque stable identifier reused for one logical Atlas session.",
+        "example": "client-7f6144c48cb1",
+        "in": "header",
+        "name": "Session-Id",
+        "required": true,
+        "schema": {
+          "minLength": 1,
+          "type": "string"
+        }
+      }
+    },
+    "requestBodies": {},
+    "responses": {
+      "AuthenticationRequired": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Missing, expired, revoked or wrong-purpose actor session"
+      },
+      "CsrfInvalid": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Origin, Fetch Metadata or CSRF token rejected"
+      },
+      "UpstreamUnavailable": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Authentication provider or session store unavailable"
+      },
+      "ValidationFailed": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Request contract validation failed"
+      }
+    },
+    "schemas": {
+      "Access": {
+        "additionalProperties": false,
+        "description": "Read filters.",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "filter": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "max": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_results": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "min": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "select": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiKeyCreateRequest": {
+        "properties": {
+          "name": {
+            "description": "Optional label for the key.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiKeyCreateResponse": {
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "ApiKeyListResponse": {
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyMeta"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ApiKeyMeta": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AuthSessionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_type": {
+            "enum": [
+              "user",
+              "guest",
+              "preauth",
+              "recovery"
+            ],
+            "type": "string"
+          },
+          "authenticated": {
+            "type": "boolean"
+          },
+          "csrf_token": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "schema_version": {
+            "enum": [
+              "1.0"
+            ],
+            "type": "string"
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthUser"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "schema_version",
+          "authenticated",
+          "actor_type",
+          "user",
+          "csrf_token"
+        ],
+        "type": "object"
+      },
+      "AuthUser": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email"
+        ],
+        "type": "object"
+      },
+      "DepsHealthResponse": {
+        "properties": {
+          "deps": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "deps"
+        ],
+        "type": "object"
+      },
+      "DocumentsIngestRequest": {
+        "properties": {
+          "source_type": {
+            "default": "url",
+            "enum": [
+              "url",
+              "text"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "Required when source_type=text",
+            "type": "string"
+          },
+          "url": {
+            "description": "Required when source_type=url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type"
+        ],
+        "type": "object"
+      },
+      "DocumentsIngestResponse": {
+        "properties": {
+          "document_id": {
+            "example": "doc_0123456789",
+            "type": "string"
+          },
+          "status": {
+            "example": "queued",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "document_id"
+        ],
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "additionalProperties": false,
+            "properties": {
+              "capability": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "details": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "message": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "schema_version": {
+                "enum": [
+                  "eventium.error.v1"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema_version",
+              "code",
+              "message",
+              "retryable",
+              "request_id",
+              "details"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "example": "ok",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "McpToolInstallRequest": {
+        "properties": {
+          "template_id": {
+            "type": "string"
+          },
+          "tool_id": {
+            "description": "Alias for template_id (accepted for compatibility).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "McpToolInvokeRequest": {
+        "properties": {
+          "context": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "input": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "tool_id": {
+            "description": "Alias for tool_name (accepted for compatibility).",
+            "type": "string"
+          },
+          "tool_name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "McpToolsResponse": {
+        "properties": {
+          "tools": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MemoryRow": {
+        "additionalProperties": true,
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "bank": {
+            "type": "string"
+          },
+          "bin": {
+            "type": "integer"
+          },
+          "bin_id": {
+            "type": "integer"
+          },
+          "content": {
+            "type": "string"
+          },
+          "payload": {},
+          "rule": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PasswordResetRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
+      "PasswordResetResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "schema_version": {
+            "enum": [
+              "1.0"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "accepted"
+        ],
+        "type": "object"
+      },
+      "PasswordSignInRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
+      "PasswordSignInResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilities_url": {
+            "enum": [
+              "/api/me/capabilities"
+            ],
+            "type": "string"
+          },
+          "csrf_token": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "schema_version": {
+            "enum": [
+              "1.0"
+            ],
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          }
+        },
+        "required": [
+          "schema_version",
+          "user",
+          "csrf_token",
+          "capabilities_url"
+        ],
+        "type": "object"
+      },
+      "PasswordSignUpRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "minLength": 8,
+            "type": "string"
+          },
+          "profile": {
+            "additionalProperties": false,
+            "properties": {
+              "first_name": {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              "full_name": {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              "last_name": {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              "username": {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "username",
+              "first_name",
+              "last_name",
+              "full_name"
+            ],
+            "type": "object"
+          },
+          "retain_guest_data": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "profile",
+          "retain_guest_data"
+        ],
+        "type": "object"
+      },
+      "PasswordSignUpResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "guest_claim": {
+            "additionalProperties": true,
+            "nullable": true,
+            "type": "object"
+          },
+          "schema_version": {
+            "enum": [
+              "1.0"
+            ],
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "verification_required": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "schema_version",
+          "verification_required",
+          "user_id",
+          "guest_claim"
+        ],
+        "type": "object"
+      },
+      "PublicConfigResponse": {
+        "properties": {
+          "exchange_v2_only_mode": {
+            "type": "boolean"
+          },
+          "feature_flags": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "mcp_hub_url": {
+            "nullable": true,
+            "type": "string"
+          },
+          "skills_hub_url": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RecoveryConfirmRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "new_password": {
+            "maxLength": 1024,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "new_password"
+        ],
+        "type": "object"
+      },
+      "RuleCreateRequest": {
+        "properties": {
+          "actions": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "description": {
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "example": "agent",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SandboxKeyRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "usecase": {
+            "type": "string"
+          },
+          "user_id": {
+            "description": "Optional Supabase user id (uuid) for hosted flows.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "usecase"
+        ],
+        "type": "object"
+      },
+      "SandboxKeyResponse": {
+        "properties": {
+          "key": {
+            "example": "TITAN-XXXXXXXXXXXXXXXXXXXXXXXX",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "SkillInstallRequest": {
+        "properties": {
+          "skill_id": {
+            "description": "Alias for skill_name.",
+            "type": "string"
+          },
+          "skill_name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TPSHeader": {
+        "additionalProperties": true,
+        "properties": {
+          "contract": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "source": {
+            "description": "Present only for an Eventium gateway-authored failure envelope.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      },
+      "TPSRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          },
+          "bank_size": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "bin": {
+            "maximum": 32767,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "breadth": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "content": {
+            "type": "string"
+          },
+          "count": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "dir": {
+            "enum": [
+              -1,
+              0,
+              1
+            ],
+            "type": "integer"
+          },
+          "epi": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "identity": {
+            "type": "string"
+          },
+          "index_phrasings": {
+            "description": "Faithful index-only rephrasings; stored content remains verbatim.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "passcode": {
+            "type": "string"
+          },
+          "payload": {},
+          "rule": {
+            "type": "string"
+          },
+          "rules_path": {
+            "type": "boolean"
+          },
+          "sentence": {
+            "pattern": "^[0-9]+$",
+            "type": "string"
+          },
+          "service": {
+            "$ref": "#/components/schemas/TPSService"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Target"
+          },
+          "vx": {
+            "$ref": "#/components/schemas/VX"
+          },
+          "write": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "enum": [
+                  0,
+                  1
+                ],
+                "type": "integer"
+              }
+            ]
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      },
+      "TPSResponse": {
+        "additionalProperties": true,
+        "description": "Unwrapped D20k response envelope. For a gateway-authored US_Read contract failure, the same top-level header/status shape is retained and status.internal_code is null rather than fabricated. AP_Chat recall uses context[][]; AP_GetContext and MB_Read use content[].",
+        "properties": {
+          "answer_absent": {
+            "description": "Answer-presence signal.",
+            "type": "boolean"
+          },
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryRow"
+            },
+            "type": "array"
+          },
+          "context": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/MemoryRow"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "evidence": {
+            "additionalProperties": false,
+            "description": "Value-free correlation hashes emitted only for an Eventium gateway-authored contract failure.",
+            "properties": {
+              "request_sha256": {
+                "type": "string"
+              },
+              "response_sha256": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "header": {
+            "$ref": "#/components/schemas/TPSHeader"
+          },
+          "no_rule": {
+            "type": "boolean"
+          },
+          "ood": {
+            "description": "Coverage signal, not proof that no answer exists.",
+            "type": "boolean"
+          },
+          "profile": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "route_score": {
+            "type": "number"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "rule_node": {},
+          "rules_ood": {
+            "type": "boolean"
+          },
+          "rules_score": {
+            "type": "number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TPSStatus"
+          },
+          "top_score": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "header",
+          "status"
+        ],
+        "type": "object"
+      },
+      "TPSService": {
+        "enum": [
+          "US_Create",
+          "US_LogOn",
+          "US_LogOff",
+          "US_Read",
+          "US_Update",
+          "US_Destroy",
+          "AP_Create",
+          "AP_LogOn",
+          "AP_Select",
+          "AP_LogOff",
+          "AP_Read",
+          "AP_Update",
+          "AP_Destroy",
+          "AP_Chat",
+          "AP_GetContext",
+          "DM_Create",
+          "DM_Read",
+          "DM_Update",
+          "DM_Destroy",
+          "DM_Invite",
+          "DM_Kick",
+          "DM_Ban",
+          "DM_Unban",
+          "ZN_Create",
+          "ZN_Read",
+          "ZN_Update",
+          "ZN_Destroy",
+          "ZN_Select",
+          "ZN_Invite",
+          "ZN_Kick",
+          "ZN_Ban",
+          "ZN_Unban",
+          "MB_Create",
+          "MB_Read",
+          "MB_Update",
+          "MB_Save",
+          "MB_Load",
+          "MB_Unload",
+          "MB_Destroy",
+          "_BankContext",
+          "_BinContext",
+          "_SaveState",
+          "_LoadState"
+        ],
+        "type": "string"
+      },
+      "TPSStatus": {
+        "additionalProperties": true,
+        "properties": {
+          "http_code": {
+            "type": "integer"
+          },
+          "internal_code": {
+            "description": "Native D20k code. Null only when the Eventium gateway cannot verify a native response and therefore must not invent one.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "success": {
+            "description": "Authoritative pass/fail value.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "internal_code",
+          "http_code"
+        ],
+        "type": "object"
+      },
+      "Target": {
+        "additionalProperties": false,
+        "description": "Existing-entity address. Field names are lowercase.",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "bank": {
+            "type": "string"
+          },
+          "conversation": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "rule"
+            ],
+            "type": "string"
+          },
+          "sentence": {
+            "pattern": "^[0-9]+$",
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VX": {
+        "additionalProperties": true,
+        "description": "Create/update identity group. Send only fields used by the selected service.",
+        "properties": {
+          "access": {
+            "enum": [
+              "public",
+              "visible",
+              "user",
+              "agent",
+              "domain",
+              "zone",
+              "bank"
+            ],
+            "type": "string"
+          },
+          "confirm-passcode": {
+            "maxLength": 31,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 63,
+            "type": "string"
+          },
+          "passcode": {
+            "maxLength": 31,
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookDeliveriesResponse": {
+        "properties": {
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/WebhookDelivery"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookDelivery": {
+        "properties": {
+          "attempt_count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "endpoint_id": {
+            "type": "string"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_attempt_at": {
+            "nullable": true,
+            "type": "string"
+          },
+          "last_error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "last_http_status": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "next_attempt_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookEndpoint": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "secret": {
+            "description": "Only returned when created or rotated.",
+            "nullable": true,
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookEndpointCreateRequest": {
+        "properties": {
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "url": {
+            "description": "Must be https://...",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "WebhookEndpointCreateResponse": {
+        "properties": {
+          "endpoint": {
+            "$ref": "#/components/schemas/WebhookEndpoint"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "type": "object"
+      },
+      "WebhookEndpointUpdateRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rotate_secret": {
+            "default": false,
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookEndpointUpdateResponse": {
+        "properties": {
+          "endpoint": {
+            "$ref": "#/components/schemas/WebhookEndpoint"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "type": "object"
+      },
+      "WebhookEndpointsResponse": {
+        "properties": {
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/WebhookEndpoint"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookEventsResponse": {
+        "properties": {
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookTestRequest": {
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "endpoint_id": {
+            "type": "string"
+          },
+          "event_type": {
+            "example": "webhook.test",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookTestResponse": {
+        "properties": {
+          "deliveries": {
+            "type": "integer"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "status": {
+            "example": "queued",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "in": "header",
+        "name": "X-Api-Key",
+        "type": "apiKey"
+      },
+      "BearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Current Eventium control-plane API for identity and sessions, entitlements, chat and runtime orchestration, API keys, webhooks, hosted MCP, skills, rules, documents, media, marketplace, guest lifecycle, and workspace operations.\n\nThis document is the supported developer contract: public, developer and account-flow operations, each annotated with x-eventium-tier. Platform and memory-engine administration operations are enforced but deliberately not advertised here; omission is not an access control. Tiers and reasoning: https://developer.eventium.ai/docs/reference/api-surface.html",
+    "title": "Eventium API",
+    "version": "2026-08-11",
+    "x-eventium-omitted-operations": 48,
+    "x-eventium-omitted-security-schemes": [
+      "GuestCookie",
+      "PreauthCookie",
+      "RecoveryCookie",
+      "SessionCookie"
+    ],
+    "x-eventium-surface": "developer-contract"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/api/api-keys": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyListResponse"
+                }
+              }
+            },
+            "description": "Keys"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "List API keys (metadata only)",
+        "tags": [
+          "API Keys"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyCreateRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreateResponse"
+                }
+              }
+            },
+            "description": "Key created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden (plan/entitlement)"
+          }
+        },
+        "summary": "Create API key (returns raw key once)",
+        "tags": [
+          "API Keys"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/api-keys/{key_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "summary": "Revoke API key",
+        "tags": [
+          "API Keys"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "maxProperties": 0,
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Session revoked"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          }
+        },
+        "security": [],
+        "summary": "Revoke the server web session and clear canonical cookies",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/oauth/callback": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Redirect to the stored allowlisted Chat path"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "security": [],
+        "summary": "Consume the Google PKCE code and issue a canonical web session",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/oauth/google/start": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Allowlisted relative Chat path only",
+            "in": "query",
+            "name": "return_to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the configured Supabase Google authorization URL"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Start browser-bound Google OAuth with server-held PKCE",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/recovery/callback": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Redirect to https://chat.eventium.ai/reset-password"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "security": [],
+        "summary": "Consume a one-time PKCE recovery code and issue a recovery-only cookie",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/recovery/confirm": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Password updated; recovery state consumed"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "security": [],
+        "summary": "Consume the recovery-only session, update the password and revoke web sessions",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/reset": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetResponse"
+                }
+              }
+            },
+            "description": "Recovery request accepted"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Start a browser-bound PKCE password-recovery flow",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/sign-in": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordSignInResponse"
+                }
+              }
+            },
+            "description": "Authenticated HttpOnly session"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Verify a password and rotate pre-auth or guest state into a web session",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/sign-up": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordSignUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordSignUpResponse"
+                }
+              }
+            },
+            "description": "Verification required"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Create a verification-required password identity",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/session": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            },
+            "description": "Current actor and one newly rotated in-memory CSRF token",
+            "headers": {
+              "Cache-Control": {
+                "example": "private, no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Bootstrap or resume the canonical browser session and rotate CSRF",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/chat/stream": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "attachment_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "client_request_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "context": {
+                    "type": "object"
+                  },
+                  "message": {
+                    "required": [
+                      "id",
+                      "content"
+                    ],
+                    "type": "object"
+                  },
+                  "mode": {
+                    "enum": [
+                      "auto",
+                      "write",
+                      "rule"
+                    ]
+                  },
+                  "rule": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "schema_version": {
+                    "const": "1.0"
+                  },
+                  "thread_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "thread_id",
+                  "client_request_id",
+                  "message",
+                  "mode"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "eventium.chat.event.v1 NDJSON stream"
+          }
+        },
+        "summary": "Run an Atlas-backed chat request and stream canonical events",
+        "tags": [
+          "Unified Chat"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability single_agent"
+      }
+    },
+    "/api/chat/threads": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Thread page"
+          }
+        },
+        "summary": "List owner-scoped threads",
+        "tags": [
+          "Unified Chat"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability single_agent"
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "channel_id": {
+                    "description": "Authorized channel context; cannot also select a project.",
+                    "format": "uuid",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "client_thread_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "mode": {
+                    "enum": [
+                      "single",
+                      "multi"
+                    ]
+                  },
+                  "project_id": {
+                    "format": "uuid",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "schema_version": {
+                    "const": "1.0"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "workspace_id": {
+                    "format": "uuid",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "client_thread_id",
+                  "mode"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "ThreadV1, including nullable channel_id for canonical channel context."
+          }
+        },
+        "summary": "Create a normalized thread",
+        "tags": [
+          "Unified Chat"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability single_agent"
+      }
+    },
+    "/api/documents/ingest": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentsIngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentsIngestResponse"
+                }
+              }
+            },
+            "description": "Queued"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "Ingest a document (mock queue)",
+        "tags": [
+          "Documents"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/health": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Health",
+        "tags": [
+          "Gateway"
+        ],
+        "x-eventium-tier": "public",
+        "x-eventium-tier-evidence": "no authentication required"
+      }
+    },
+    "/api/health/deps": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepsHealthResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "503": {
+            "description": "Dependencies unavailable"
+          }
+        },
+        "security": [],
+        "summary": "Dependency health",
+        "tags": [
+          "Gateway"
+        ],
+        "x-eventium-tier": "public",
+        "x-eventium-tier-evidence": "no authentication required"
+      }
+    },
+    "/api/marketplace/listings": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "MarketplaceListingV1 page"
+          }
+        },
+        "summary": "List visible versioned listings",
+        "tags": [
+          "Marketplace"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability marketplace_browse"
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "MarketplaceListingV1"
+          }
+        },
+        "summary": "Create a seller-owned versioned listing",
+        "tags": [
+          "Marketplace"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability marketplace_publish"
+      }
+    },
+    "/api/marketplace/listings/{listing_id}/install": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Pending installation ledger"
+          }
+        },
+        "summary": "Queue a licensed/free server-side installation",
+        "tags": [
+          "Marketplace"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability marketplace_install"
+      }
+    },
+    "/api/mcp/tools": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpToolsResponse"
+                }
+              }
+            },
+            "description": "Tools"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "List MCP tools available to the user",
+        "tags": [
+          "MCP"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/mcp/tools/install": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpToolInstallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Installed"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "Install/claim an MCP tool template",
+        "tags": [
+          "MCP"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/mcp/tools/invoke": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpToolInvokeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invocation result"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "Invoke an MCP tool implementation by name",
+        "tags": [
+          "MCP"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/me/capabilities": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workspace_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One-scope CapabilityDocumentV1"
+          },
+          "404": {
+            "description": "Unknown or unowned scope"
+          },
+          "503": {
+            "description": "Entitlement authority unavailable; fails closed"
+          }
+        },
+        "summary": "Resolve the selected personal or workspace capability document",
+        "tags": [
+          "Capabilities"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/me/scopes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Scope page"
+          }
+        },
+        "summary": "List authorized product-safe scopes",
+        "tags": [
+          "Capabilities"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/media/uploads/init": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exact private media runtime DTO"
+          }
+        },
+        "summary": "Owner-authenticated X multipart initialization facade",
+        "tags": [
+          "Media"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability media_upload"
+      }
+    },
+    "/api/public-config": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicConfigResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Public runtime config",
+        "tags": [
+          "Gateway"
+        ],
+        "x-eventium-tier": "public",
+        "x-eventium-tier-evidence": "no authentication required"
+      }
+    },
+    "/api/skills": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Skills"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "List skills (published by default)",
+        "tags": [
+          "Skills"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/skills/install": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillInstallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Installed/enabled"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "Install/enable a skill (toggle)",
+        "tags": [
+          "Skills"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/deliveries": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveriesResponse"
+                }
+              }
+            },
+            "description": "Deliveries"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "List webhook deliveries",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/endpoints": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpointsResponse"
+                }
+              }
+            },
+            "description": "Endpoints"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "List webhook endpoints",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookEndpointCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpointCreateResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "Create webhook endpoint (returns secret once)",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/endpoints/{endpoint_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "endpoint_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hard",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted/disabled"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "summary": "Disable webhook endpoint (or hard-delete with ?hard=true)",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "endpoint_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookEndpointUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpointUpdateResponse"
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "summary": "Update webhook endpoint",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/events": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEventsResponse"
+                }
+              }
+            },
+            "description": "Events"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "List supported webhook event types",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/test": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookTestRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookTestResponse"
+                }
+              }
+            },
+            "description": "Queued"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "Queue a test webhook event delivery",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/workspaces/{workspace_id}/agent-selection": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "agent_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Runtime selection plus native status tuple"
+          }
+        },
+        "summary": "Select an existing agent without implicit creation",
+        "tags": [
+          "Runtime"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability multi_agent"
+      }
+    },
+    "/api/workspaces/{workspace_id}/memory-selection": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "agent_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "bank_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "domain_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "zone_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent_id",
+                  "domain_id",
+                  "zone_id",
+                  "bank_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Runtime selection plus native status tuple"
+          }
+        },
+        "summary": "Select an existing domain, zone and bank",
+        "tags": [
+          "Runtime"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability multi_agent"
+      }
+    }
+  },
+  "security": [
+    {
+      "ApiKeyAuth": []
+    },
+    {
+      "BearerAuth": []
+    }
+  ],
+  "servers": [
+    {
+      "description": "Eventium production API gateway",
+      "url": "https://api.eventium.ai"
+    }
+  ],
+  "tags": [
+    {
+      "description": "Health and public runtime configuration routes.",
+      "name": "Gateway"
+    },
+    {
+      "description": "API-owned HttpOnly browser sessions, PKCE and recovery.",
+      "name": "Authentication"
+    },
+    {
+      "description": "Create and manage long-lived API keys.",
+      "name": "API Keys"
+    },
+    {
+      "description": "Webhook event types, endpoints, deliveries, and test runs.",
+      "name": "Webhooks"
+    },
+    {
+      "description": "List, install, and invoke MCP tools.",
+      "name": "MCP"
+    },
+    {
+      "description": "List and install skills.",
+      "name": "Skills"
+    },
+    {
+      "description": "Document intake and queue-style validation routes.",
+      "name": "Documents"
+    },
+    {
+      "description": "Normalized thread, request and event contracts.",
+      "name": "Unified Chat"
+    },
+    {
+      "description": "One-scope product entitlement decisions.",
+      "name": "Capabilities"
+    },
+    {
+      "description": "Server-managed Atlas runtime context.",
+      "name": "Runtime"
+    },
+    {
+      "description": "Authenticated facade to the durable private X media runtime.",
+      "name": "Media"
+    },
+    {
+      "description": "Versioned catalog and installation ledger.",
+      "name": "Marketplace"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "Gateway",
+      "tags": [
+        "Gateway",
+        "Authentication",
+        "API Keys",
+        "Webhooks",
+        "MCP",
+        "Skills",
+        "Documents",
+        "Unified Chat",
+        "Capabilities",
+        "Runtime",
+        "Media",
+        "Marketplace"
+      ]
+    }
+  ]
+}

@@ -11,8 +11,8 @@ Nothing yet.
 
 ## [0.1.0] - 2026-11-12
 
-Initial release. **Not published to crates.io**; see the status note in the
-README.
+Initial release. **Published to crates.io as `eventium` 0.1.0** on 2026-12-09,
+verified by a live registry probe and a clean-room install.
 
 ### Added
 

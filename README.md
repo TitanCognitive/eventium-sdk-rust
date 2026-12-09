@@ -235,8 +235,13 @@ transport would test the stub.
 
 ## Status
 
-**Not published to crates.io.** This crate builds, tests and packages, but it
-has not been released, and no Eventium surface claims it is available.
+**Published to crates.io as `eventium` 0.1.0** (2026-12-09). Install with
+`cargo add eventium`.
+
+Published from the maintainer workstation, not through CI: the bytes are the
+qualified bytes -- re-packaging the qualified source reproduces the published
+checksum exactly. The artifact is the one that was tested; it simply did not
+travel through a CI pipeline.
 `0.1.0` is pre-release: the API may change before `1.0`.
 
 ## License

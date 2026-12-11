@@ -1,0 +1,4213 @@
+{
+  "components": {
+    "parameters": {
+      "CsrfToken": {
+        "description": "Raw in-memory token returned by GET /api/auth/session; the server stores only its SHA-256 hash.",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "required": true,
+        "schema": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "IdempotencyKey": {
+        "description": "Stable key for one logical actor + method + canonical-path mutation.",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": true,
+        "schema": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "SessionId": {
+        "description": "Opaque stable identifier reused for one logical Atlas session.",
+        "example": "client-7f6144c48cb1",
+        "in": "header",
+        "name": "Session-Id",
+        "required": true,
+        "schema": {
+          "minLength": 1,
+          "type": "string"
+        }
+      }
+    },
+    "requestBodies": {},
+    "responses": {
+      "AuthenticationRequired": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Missing, expired, revoked or wrong-purpose actor session"
+      },
+      "BadRequest": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Invalid request"
+      },
+      "CsrfInvalid": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Origin, Fetch Metadata or CSRF token rejected"
+      },
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Not found"
+      },
+      "UpstreamUnavailable": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Authentication provider or session store unavailable"
+      },
+      "ValidationFailed": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "description": "Request contract validation failed"
+      }
+    },
+    "schemas": {
+      "ApiKeyCreateRequest": {
+        "properties": {
+          "name": {
+            "description": "Optional label for the key.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiKeyCreateResponse": {
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "ApiKeyListResponse": {
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyMeta"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ApiKeyMeta": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AuthSessionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_type": {
+            "enum": [
+              "user",
+              "guest",
+              "preauth",
+              "recovery"
+            ],
+            "type": "string"
+          },
+          "authenticated": {
+            "type": "boolean"
+          },
+          "csrf_token": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "schema_version": {
+            "enum": [
+              "1.0"
+            ],
+            "type": "string"
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthUser"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "schema_version",
+          "authenticated",
+          "actor_type",
+          "user",
+          "csrf_token"
+        ],
+        "type": "object"
+      },
+      "AuthUser": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email"
+        ],
+        "type": "object"
+      },
+      "CapabilityDocumentV1": {
+        "additionalProperties": true,
+        "description": "One resolved capability document for exactly one scope. Declared 2026-12-08: this endpoint previously declared a 200 carrying a description that NAMED CapabilityDocumentV1 while no such schema existed and no content node was present, so a developer could discover the path and learn nothing about what it returns. Properties below are taken from the serving code (unified_chat/capabilities.py, the `document` dict, 30 top-level keys extracted by AST rather than read by eye). additionalProperties is true deliberately: this is an open document, and declaring it closed would be a stronger claim than the code supports.",
+        "properties": {
+          "access_mode": {
+            "type": "string"
+          },
+          "access_overlays": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "access_source": {
+            "type": "string"
+          },
+          "availability": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "Capability name -> an availability detail object; _public_availability returns dict[str, dict].",
+            "type": "object"
+          },
+          "available_scopes_url": {
+            "type": "string"
+          },
+          "billing_bypass": {
+            "type": "boolean"
+          },
+          "billing_subject": {
+            "properties": {
+              "id": {
+                "nullable": true,
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "capabilities": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Capability name -> granted. Booleans only; _public_capabilities returns dict[str, bool].",
+            "type": "object"
+          },
+          "commercial_plan": {
+            "type": "string"
+          },
+          "entitled_capabilities": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Capability name -> granted. Booleans only; _public_capabilities returns dict[str, bool].",
+            "type": "object"
+          },
+          "entitlement_version": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "limits": {
+            "type": "object"
+          },
+          "media_processing": {
+            "description": "Operation READINESS, not a per-attachment-type enumeration. NO field in this document declares which attachment types are interpreted -- stated explicitly because the absence has been mistaken for a declaration.",
+            "properties": {
+              "capture_transcription": {
+                "type": "boolean"
+              },
+              "live_url_ingest": {
+                "type": "boolean"
+              },
+              "schema_version": {
+                "example": "eventium.media-processing.v1",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "media_upload_policy": {
+            "type": "object"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "policy_revision": {
+            "description": "Present in the document; type intentionally UNDECLARED pending a read of its producer. An absent type is honest; a guessed one would be a false declaration."
+          },
+          "policy_version": {
+            "description": "Present in the document; type intentionally UNDECLARED pending a read of its producer. An absent type is honest; a guessed one would be a false declaration."
+          },
+          "privilege_version": {
+            "type": "integer"
+          },
+          "privileged_grant": {
+            "nullable": true,
+            "type": "object"
+          },
+          "privileged_grants": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "schema_version": {
+            "example": "1.0",
+            "type": "string"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "membership_version": {
+                "type": "integer"
+              },
+              "project_id": {
+                "format": "uuid",
+                "nullable": true,
+                "type": "string"
+              },
+              "project_membership_version": {
+                "nullable": true,
+                "type": "integer"
+              },
+              "project_role": {
+                "nullable": true,
+                "type": "string"
+              },
+              "role": {
+                "nullable": true,
+                "type": "string"
+              },
+              "scope_id": {
+                "type": "string"
+              },
+              "tenant_id": {
+                "nullable": true,
+                "type": "string"
+              },
+              "workspace_id": {
+                "format": "uuid",
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "server_now": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subject": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "guest",
+                  "user"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "subscription_raw_status": {
+            "type": "string"
+          },
+          "subscription_status": {
+            "type": "string"
+          },
+          "trial": {
+            "description": "Present in the document; type intentionally UNDECLARED pending a read of its producer. An absent type is honest; a guessed one would be a false declaration."
+          },
+          "usage": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "schema_version",
+          "subject",
+          "scope",
+          "capabilities",
+          "availability"
+        ],
+        "type": "object"
+      },
+      "DepsHealthResponse": {
+        "properties": {
+          "deps": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "deps"
+        ],
+        "type": "object"
+      },
+      "DevAgentError": {
+        "description": "The `eventium.error.v1` envelope. It states `retryable` explicitly, which the gateway's other error shapes do not \u2014 a client reading those has to infer it from the status.",
+        "properties": {
+          "error": {
+            "properties": {
+              "code": {
+                "description": "Machine-readable refusal reason. The codes a published operation can return are listed in this schema's `x-error-codes`. Branch on this and on `capability`, never on `message`.",
+                "example": "QUOTA_EXCEEDED",
+                "type": "string"
+              },
+              "details": {
+                "additionalProperties": true,
+                "description": "Shape depends on `code`. For a 429, `scope` distinguishes a rate limit from a budget refusal.",
+                "type": "object"
+              },
+              "message": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "schema_version": {
+                "enum": [
+                  "eventium.error.v1"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema_version",
+              "code",
+              "message",
+              "retryable",
+              "request_id"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object",
+        "x-error-codes": [
+          {
+            "code": "API_KEY_SCOPE_REQUIRED",
+            "meaning": "The API key does not hold a scope this operation requires; `details.required_scopes` names them.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "AUTHENTICATION_REQUIRED",
+            "meaning": "No usable credential was presented, or the authenticated session cannot perform this operation.",
+            "status": [
+              401
+            ]
+          },
+          {
+            "code": "AUTHORIZATION_DENIED",
+            "meaning": "The credential is valid but not authorized for this specific asset or scope.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "CAPABILITY_DENIED",
+            "meaning": "The caller's plan or role does not grant the capability named in the envelope's `capability` field. Branch on `capability`.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "CHANNEL_MEMBERSHIP_REQUIRED",
+            "meaning": "The caller is not a member of the channel being addressed.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "CSRF_INVALID",
+            "meaning": "A cookie-authenticated mutation failed origin, Fetch Metadata or X-CSRF-Token validation. Not reachable by X-Api-Key callers, which are not subject to CSRF.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "DEVELOPER_API_KEY_REQUIRED",
+            "meaning": "This developer operation requires an API key in X-Api-Key.",
+            "status": [
+              401
+            ]
+          },
+          {
+            "code": "LIVE_USAGE_LIMIT_REACHED",
+            "meaning": "A live-session usage allowance is exhausted.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "MCP_TEST_TOOL_NOT_ALLOWED",
+            "meaning": "The requested MCP tool is not in this surface's allowlist.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "MEDIA_USAGE_LIMIT_REACHED",
+            "meaning": "A media usage allowance is exhausted.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "QUOTA_EXCEEDED",
+            "meaning": "A developer-agent allowance is exhausted. `details.scope` distinguishes a rate limit from a budget refusal -- branch on it rather than treating every 429 as transient.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "SUBSCRIPTION_REQUIRED",
+            "meaning": "The operation requires a subscription the account does not hold.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "UNAUTHENTICATED",
+            "meaning": "No usable credential was presented on an operation carrying a channel context. Distinct from AUTHENTICATION_REQUIRED, which the rest of the surface uses for the same condition -- branch on either, and treat both as 'sign in again'.",
+            "status": [
+              401
+            ]
+          },
+          {
+            "code": "USAGE_LIMIT_REACHED",
+            "meaning": "A chat usage allowance is exhausted.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "WORKSPACE_MEMBERSHIP_REQUIRED",
+            "meaning": "The caller is not a member of the workspace that owns the channel. Distinct from CHANNEL_MEMBERSHIP_REQUIRED: the workspace is the outer boundary, so this one says the channel is not even visible to you.",
+            "status": [
+              403
+            ]
+          }
+        ],
+        "x-error-codes-note": "Non-exhaustive and NOT a validation constraint: `code` remains an unconstrained string and a client must tolerate a code absent from this list. Refusals from operations this document does not publish are enforced but deliberately not named here."
+      },
+      "DevAgentMessage": {
+        "properties": {
+          "content": {
+            "items": {
+              "properties": {
+                "id": {
+                  "description": "Required for `tool_use`.",
+                  "type": "string"
+                },
+                "input": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "is_error": {
+                  "description": "For `tool_result`. A denied or failed tool is information for the model, not a transport error.",
+                  "type": "boolean"
+                },
+                "name": {
+                  "description": "For `tool_use`.",
+                  "type": "string"
+                },
+                "text": {
+                  "description": "For `text`.",
+                  "type": "string"
+                },
+                "tool_use_id": {
+                  "description": "Required for `tool_result`.",
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "text",
+                    "tool_use",
+                    "tool_result"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "type": "object"
+      },
+      "DevAgentModel": {
+        "properties": {
+          "available": {
+            "description": "Checked at request time against the provider's configuration.",
+            "type": "boolean"
+          },
+          "context_window": {
+            "description": "Omitted when unknown.",
+            "type": "integer"
+          },
+          "default": {
+            "description": "Present and true on at most one model. Omitted otherwise rather than sent as false.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The id to send as `model`.",
+            "type": "string"
+          },
+          "provider": {
+            "description": "Where inference happens.",
+            "type": "string"
+          },
+          "supports_tools": {
+            "description": "False means the model cannot be used for an agent turn that declares tools.",
+            "type": "boolean"
+          },
+          "unavailable_reason": {
+            "description": "Present only when `available` is false, e.g. `PROVIDER_NOT_CONFIGURED`.",
+            "example": "PROVIDER_NOT_CONFIGURED",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "available",
+          "supports_tools"
+        ],
+        "type": "object"
+      },
+      "DevAgentToolSpec": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "input_schema": {
+            "additionalProperties": true,
+            "description": "JSON Schema. Sanitised per provider by the gateway, so a schema one provider rejects is adapted rather than refused.",
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "input_schema"
+        ],
+        "type": "object"
+      },
+      "DevAgentTurnEvent": {
+        "description": "One SSE `data:` payload. Discriminated by `type`. A stream ending without `turn_end` is incomplete and must not be read as a finished turn.",
+        "properties": {
+          "code": {
+            "description": "`error`.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Tool-call id, on the `tool_use_*` events.",
+            "type": "string"
+          },
+          "input": {
+            "additionalProperties": true,
+            "description": "`tool_use_end`. The assembled arguments.",
+            "type": "object"
+          },
+          "message": {
+            "description": "`error`.",
+            "type": "string"
+          },
+          "model": {
+            "description": "`turn_start`.",
+            "type": "string"
+          },
+          "name": {
+            "description": "`tool_use_start` and `tool_use_end`.",
+            "type": "string"
+          },
+          "partial_json": {
+            "description": "`tool_use_delta`. A fragment, not valid JSON on its own.",
+            "type": "string"
+          },
+          "provider": {
+            "description": "`turn_start`.",
+            "type": "string"
+          },
+          "retryable": {
+            "description": "`error`. Stated, not inferred from a status, because an in-stream error has no status of its own.",
+            "type": "boolean"
+          },
+          "stop_reason": {
+            "description": "`turn_end`.",
+            "enum": [
+              "end_turn",
+              "tool_use",
+              "max_tokens",
+              "stop_sequence"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "`text_delta`.",
+            "type": "string"
+          },
+          "turn_id": {
+            "description": "`turn_start`, and `turn_end`.",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "turn_start",
+              "text_delta",
+              "tool_use_start",
+              "tool_use_delta",
+              "tool_use_end",
+              "usage",
+              "turn_end",
+              "error"
+            ],
+            "type": "string"
+          },
+          "usage": {
+            "description": "`usage`. Token counts, recorded separately from the request-based charge.",
+            "properties": {
+              "input_tokens": {
+                "type": "integer"
+              },
+              "output_tokens": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "DevAgentTurnRequest": {
+        "properties": {
+          "client": {
+            "description": "Identifies the calling product in audit records.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "surface": {
+                "enum": [
+                  "cli",
+                  "vscode",
+                  "test"
+                ],
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "idempotencyKey": {
+            "description": "Alternative to the `Idempotency-Key` header.",
+            "type": "string"
+          },
+          "max_output_tokens": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "messages": {
+            "description": "Conversation so far. `role` is `user` or `assistant`; a tool result is a `tool_result` block in a `user` message.",
+            "items": {
+              "$ref": "#/components/schemas/DevAgentMessage"
+            },
+            "maxItems": 400,
+            "minItems": 1,
+            "type": "array"
+          },
+          "model": {
+            "description": "An id from `/api/dev/agent/models`.",
+            "type": "string"
+          },
+          "system": {
+            "description": "System prompt.",
+            "type": "string"
+          },
+          "tool_choice": {
+            "properties": {
+              "name": {
+                "description": "Required when `type` is `tool`.",
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "auto",
+                  "none",
+                  "tool"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          "tools": {
+            "description": "Tools the CLIENT will execute. Names must be unique. This is the parameter no other Eventium endpoint accepts, and the reason this endpoint exists.",
+            "items": {
+              "$ref": "#/components/schemas/DevAgentToolSpec"
+            },
+            "type": "array"
+          },
+          "workspaceId": {
+            "description": "Meters the turn against a workspace rather than the user.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "messages"
+        ],
+        "type": "object"
+      },
+      "DeveloperMcpTestCatalog": {
+        "description": "The fixed browser-testing allowlist for the hosted Eventium MCP, plus the scopes the CALLING credential carries. This is the only published operation that reports a key's own scopes.",
+        "properties": {
+          "api_key_scopes": {
+            "description": "Scopes held by the credential making THIS request, sorted. Empty for an unscoped credential, which is not the same as a credential with no authority.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "boundaries": {
+            "description": "What this surface refuses, stated rather than implied.",
+            "type": "object"
+          },
+          "hosted_endpoint": {
+            "example": "https://mcp.eventium.ai/mcp",
+            "format": "uri",
+            "type": "string"
+          },
+          "protocol_version": {
+            "example": "2025-06-18",
+            "type": "string"
+          },
+          "schema_version": {
+            "example": "eventium.developer.mcp-test-catalog.v1",
+            "type": "string"
+          },
+          "tools": {
+            "description": "The curated catalogue. Never the server's raw tool list.",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "transport": {
+            "example": "MCP Streamable HTTP",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DocumentsIngestRequest": {
+        "properties": {
+          "source_type": {
+            "default": "url",
+            "enum": [
+              "url",
+              "text"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "Required when source_type=text",
+            "type": "string"
+          },
+          "url": {
+            "description": "Required when source_type=url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type"
+        ],
+        "type": "object"
+      },
+      "DocumentsIngestResponse": {
+        "properties": {
+          "document_id": {
+            "example": "doc_0123456789",
+            "type": "string"
+          },
+          "status": {
+            "example": "queued",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "document_id"
+        ],
+        "type": "object"
+      },
+      "Error": {
+        "description": "The eventium.error.v1 envelope, exactly as error_response() emits it. Every refusal from these operations uses this shape.",
+        "properties": {
+          "error": {
+            "properties": {
+              "capability": {
+                "description": "CONDITIONAL -- present only where the refusal names a capability. Absent on some CAPABILITY_DENIED branches, so it cannot be the primary discriminator.",
+                "type": "string"
+              },
+              "code": {
+                "description": "The stable discriminator. Key on this FIRST; `capability` is a refinement and may be absent. Machine-readable refusal reason. The codes a published operation can return are listed in this schema's `x-error-codes`. Branch on this and on `capability`, never on `message`.",
+                "type": "string"
+              },
+              "details": {
+                "description": "On VALIDATION_FAILED this carries `field`, naming the offending request field.",
+                "type": "object"
+              },
+              "message": {
+                "description": "Human-readable. Do not parse it or branch on it.",
+                "type": "string"
+              },
+              "request_id": {
+                "description": "Echoes X-Request-ID when supplied, otherwise server-generated. Quote it in a support request.",
+                "type": "string"
+              },
+              "retryable": {
+                "description": "ALWAYS PRESENT -- error_response() emits it unconditionally. Honour this, not the status class: two 503s on these operations differ, and MARKETPLACE_PUBLICATION_NOT_READY / MARKETPLACE_INSTALLER_NOT_READY both state false.",
+                "type": "boolean"
+              },
+              "schema_version": {
+                "enum": [
+                  "eventium.error.v1"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema_version",
+              "code",
+              "message",
+              "retryable",
+              "request_id",
+              "details"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object",
+        "x-error-codes": [
+          {
+            "code": "API_KEY_SCOPE_REQUIRED",
+            "meaning": "The API key does not hold a scope this operation requires; `details.required_scopes` names them.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "AUTHENTICATION_REQUIRED",
+            "meaning": "No usable credential was presented, or the authenticated session cannot perform this operation.",
+            "status": [
+              401
+            ]
+          },
+          {
+            "code": "AUTHORIZATION_DENIED",
+            "meaning": "The credential is valid but not authorized for this specific asset or scope.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "CAPABILITY_DENIED",
+            "meaning": "The caller's plan or role does not grant the capability named in the envelope's `capability` field. Branch on `capability`.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "CHANNEL_MEMBERSHIP_REQUIRED",
+            "meaning": "The caller is not a member of the channel being addressed.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "CSRF_INVALID",
+            "meaning": "A cookie-authenticated mutation failed origin, Fetch Metadata or X-CSRF-Token validation. Not reachable by X-Api-Key callers, which are not subject to CSRF.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "DEVELOPER_API_KEY_REQUIRED",
+            "meaning": "This developer operation requires an API key in X-Api-Key.",
+            "status": [
+              401
+            ]
+          },
+          {
+            "code": "LIVE_USAGE_LIMIT_REACHED",
+            "meaning": "A live-session usage allowance is exhausted.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "MCP_TEST_TOOL_NOT_ALLOWED",
+            "meaning": "The requested MCP tool is not in this surface's allowlist.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "MEDIA_USAGE_LIMIT_REACHED",
+            "meaning": "A media usage allowance is exhausted.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "QUOTA_EXCEEDED",
+            "meaning": "A developer-agent allowance is exhausted. `details.scope` distinguishes a rate limit from a budget refusal -- branch on it rather than treating every 429 as transient.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "SUBSCRIPTION_REQUIRED",
+            "meaning": "The operation requires a subscription the account does not hold.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "UNAUTHENTICATED",
+            "meaning": "No usable credential was presented on an operation carrying a channel context. Distinct from AUTHENTICATION_REQUIRED, which the rest of the surface uses for the same condition -- branch on either, and treat both as 'sign in again'.",
+            "status": [
+              401
+            ]
+          },
+          {
+            "code": "USAGE_LIMIT_REACHED",
+            "meaning": "A chat usage allowance is exhausted.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "WORKSPACE_MEMBERSHIP_REQUIRED",
+            "meaning": "The caller is not a member of the workspace that owns the channel. Distinct from CHANNEL_MEMBERSHIP_REQUIRED: the workspace is the outer boundary, so this one says the channel is not even visible to you.",
+            "status": [
+              403
+            ]
+          }
+        ],
+        "x-error-codes-note": "Non-exhaustive and NOT a validation constraint: `code` remains an unconstrained string and a client must tolerate a code absent from this list. Refusals from operations this document does not publish are enforced but deliberately not named here."
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "additionalProperties": false,
+            "properties": {
+              "capability": {
+                "type": "string"
+              },
+              "code": {
+                "description": "Machine-readable refusal reason. The codes a published operation can return are listed in this schema's `x-error-codes`. Branch on this and on `capability`, never on `message`.",
+                "type": "string"
+              },
+              "details": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "message": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "schema_version": {
+                "enum": [
+                  "eventium.error.v1"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema_version",
+              "code",
+              "message",
+              "retryable",
+              "request_id",
+              "details"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object",
+        "x-error-codes": [
+          {
+            "code": "API_KEY_SCOPE_REQUIRED",
+            "meaning": "The API key does not hold a scope this operation requires; `details.required_scopes` names them.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "AUTHENTICATION_REQUIRED",
+            "meaning": "No usable credential was presented, or the authenticated session cannot perform this operation.",
+            "status": [
+              401
+            ]
+          },
+          {
+            "code": "AUTHORIZATION_DENIED",
+            "meaning": "The credential is valid but not authorized for this specific asset or scope.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "CAPABILITY_DENIED",
+            "meaning": "The caller's plan or role does not grant the capability named in the envelope's `capability` field. Branch on `capability`.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "CHANNEL_MEMBERSHIP_REQUIRED",
+            "meaning": "The caller is not a member of the channel being addressed.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "CSRF_INVALID",
+            "meaning": "A cookie-authenticated mutation failed origin, Fetch Metadata or X-CSRF-Token validation. Not reachable by X-Api-Key callers, which are not subject to CSRF.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "DEVELOPER_API_KEY_REQUIRED",
+            "meaning": "This developer operation requires an API key in X-Api-Key.",
+            "status": [
+              401
+            ]
+          },
+          {
+            "code": "LIVE_USAGE_LIMIT_REACHED",
+            "meaning": "A live-session usage allowance is exhausted.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "MCP_TEST_TOOL_NOT_ALLOWED",
+            "meaning": "The requested MCP tool is not in this surface's allowlist.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "MEDIA_USAGE_LIMIT_REACHED",
+            "meaning": "A media usage allowance is exhausted.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "QUOTA_EXCEEDED",
+            "meaning": "A developer-agent allowance is exhausted. `details.scope` distinguishes a rate limit from a budget refusal -- branch on it rather than treating every 429 as transient.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "SUBSCRIPTION_REQUIRED",
+            "meaning": "The operation requires a subscription the account does not hold.",
+            "status": [
+              403
+            ]
+          },
+          {
+            "code": "UNAUTHENTICATED",
+            "meaning": "No usable credential was presented on an operation carrying a channel context. Distinct from AUTHENTICATION_REQUIRED, which the rest of the surface uses for the same condition -- branch on either, and treat both as 'sign in again'.",
+            "status": [
+              401
+            ]
+          },
+          {
+            "code": "USAGE_LIMIT_REACHED",
+            "meaning": "A chat usage allowance is exhausted.",
+            "status": [
+              429
+            ]
+          },
+          {
+            "code": "WORKSPACE_MEMBERSHIP_REQUIRED",
+            "meaning": "The caller is not a member of the workspace that owns the channel. Distinct from CHANNEL_MEMBERSHIP_REQUIRED: the workspace is the outer boundary, so this one says the channel is not even visible to you.",
+            "status": [
+              403
+            ]
+          }
+        ],
+        "x-error-codes-note": "Non-exhaustive and NOT a validation constraint: `code` remains an unconstrained string and a client must tolerate a code absent from this list. Refusals from operations this document does not publish are enforced but deliberately not named here."
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "example": "ok",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "MarketplaceGrantedPermissions": {
+        "additionalProperties": false,
+        "description": "What the INSTALLER grants. Deny-by-default over a closed key set: an absent key is not granted. `use_agent` must be explicitly true.",
+        "properties": {
+          "apex": {
+            "default": false,
+            "type": "boolean"
+          },
+          "atlas_read": {
+            "default": false,
+            "type": "boolean"
+          },
+          "atlas_write": {
+            "default": false,
+            "type": "boolean"
+          },
+          "file_read": {
+            "default": false,
+            "type": "boolean"
+          },
+          "file_write": {
+            "default": false,
+            "type": "boolean"
+          },
+          "forge": {
+            "default": false,
+            "type": "boolean"
+          },
+          "gaia": {
+            "default": false,
+            "type": "boolean"
+          },
+          "mcp_tools": {
+            "items": {
+              "maxLength": 160,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "operator": {
+            "default": false,
+            "type": "boolean"
+          },
+          "schedules": {
+            "default": false,
+            "type": "boolean"
+          },
+          "spending_limit_minor": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "use_agent": {
+            "description": "Must be explicitly true to install an agent.",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "use_agent"
+        ],
+        "type": "object"
+      },
+      "MarketplaceInstallRequest": {
+        "properties": {
+          "permissions": {
+            "$ref": "#/components/schemas/MarketplaceGrantedPermissions"
+          },
+          "project_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "scope_kind": {
+            "default": "user",
+            "enum": [
+              "user",
+              "workspace"
+            ],
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Required when `scope_kind` is `workspace`. Membership is verified server-side; a workspace the caller is not an active member of returns 404.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "permissions"
+        ],
+        "type": "object"
+      },
+      "MarketplaceListing": {
+        "description": "A listing as the deployed API returns it. Fields that exist only in unreleased work are deliberately absent.",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "demo_url": {
+            "description": "Null when the stored value would not pass validation today, so a legacy listing renders with no URL rather than a hostile one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "Immutable. Address a listing by this, never by title.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "kind_spec": {
+            "type": "object"
+          },
+          "metrics": {
+            "description": "Real registry state. Do not synthesise, pad or default these; `rating` may be null and absence means absence.",
+            "properties": {
+              "installs": {
+                "type": "integer"
+              },
+              "rating": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "reviews": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "owner_user_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "price_minor": {
+            "type": "integer"
+          },
+          "schema_version": {
+            "enum": [
+              "eventium.marketplace-listing.v1"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "review",
+              "live",
+              "suspended",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "use_case": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "visibility": {
+            "enum": [
+              "public",
+              "private"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MarketplaceListingCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "currency": {
+            "default": "USD",
+            "description": "Only the approved draft currency is supported; anything else is 422.",
+            "enum": [
+              "USD"
+            ],
+            "type": "string"
+          },
+          "demo_url": {
+            "description": "Must be an absolute https:// URL with no credentials and a publicly reachable host. javascript:, data:, a schemeless host, loopback, link-local and private addresses are refused. No DNS resolution is performed, so a hostname resolving to a private address still passes; apply your own egress policy if you fetch it.",
+            "format": "uri",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "highlights": {
+            "items": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "type": "array"
+          },
+          "kind": {
+            "description": "Frozen set. A deferred variant (tool, asset, artifact, template, knowledge, managed_kb_lease, ownership_transfer) is refused deterministically.",
+            "enum": [
+              "agent",
+              "hosted_agent_access",
+              "bank_copy_license",
+              "domain_membership"
+            ],
+            "type": "string"
+          },
+          "kind_spec": {
+            "description": "Per-kind contract, validated server-side against a strict key allow-list. Sources are referenced by immutable UUID, never by name or alias. Delivery is server-pinned and cannot be set by the publisher.",
+            "type": "object"
+          },
+          "price_minor": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "provenance": {
+            "description": "Additive publisher metadata. `license` and `version_label` are required before a listing may cross the review boundary, not at draft time.",
+            "type": "object"
+          },
+          "requested_permissions": {
+            "$ref": "#/components/schemas/MarketplaceRequestedPermissions"
+          },
+          "status": {
+            "default": "draft",
+            "description": "`live` is accepted by the schema but refused at runtime with MARKETPLACE_PUBLICATION_NOT_READY until the publication worker is enabled.",
+            "enum": [
+              "draft",
+              "review"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "use_case": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "visibility": {
+            "default": "private",
+            "enum": [
+              "public",
+              "private"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "kind",
+          "category",
+          "use_case",
+          "description"
+        ],
+        "type": "object"
+      },
+      "MarketplaceListingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceListing"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schema_version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MarketplaceRequestedPermissions": {
+        "additionalProperties": false,
+        "description": "What the publisher DECLARES the agent wants. Authority: none. A manifest cannot pre-grant a permission. An unknown key is 422, not an ignored field.",
+        "properties": {
+          "apex": {
+            "type": "boolean"
+          },
+          "atlas_read": {
+            "type": "boolean"
+          },
+          "atlas_write": {
+            "type": "boolean"
+          },
+          "file_read": {
+            "type": "boolean"
+          },
+          "file_write": {
+            "type": "boolean"
+          },
+          "forge": {
+            "type": "boolean"
+          },
+          "gaia": {
+            "type": "boolean"
+          },
+          "mcp_tools": {
+            "description": "Tool identifiers. Exchange validates shape and count only; it does not define, resolve or describe a tool.",
+            "items": {
+              "maxLength": 160,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "operator": {
+            "type": "boolean"
+          },
+          "schedules": {
+            "type": "boolean"
+          },
+          "spending_limit_minor": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "use_agent": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "McpToolInstallRequest": {
+        "properties": {
+          "template_id": {
+            "type": "string"
+          },
+          "tool_id": {
+            "description": "Alias for template_id (accepted for compatibility).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "McpToolInvokeRequest": {
+        "properties": {
+          "context": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "input": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "tool_id": {
+            "description": "Alias for tool_name (accepted for compatibility).",
+            "type": "string"
+          },
+          "tool_name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "McpToolsResponse": {
+        "properties": {
+          "tools": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PasswordResetRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
+      "PasswordResetResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "schema_version": {
+            "enum": [
+              "1.0"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "accepted"
+        ],
+        "type": "object"
+      },
+      "PasswordSignInRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
+      "PasswordSignInResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilities_url": {
+            "enum": [
+              "/api/me/capabilities"
+            ],
+            "type": "string"
+          },
+          "csrf_token": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "schema_version": {
+            "enum": [
+              "1.0"
+            ],
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          }
+        },
+        "required": [
+          "schema_version",
+          "user",
+          "csrf_token",
+          "capabilities_url"
+        ],
+        "type": "object"
+      },
+      "PasswordSignUpRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "minLength": 8,
+            "type": "string"
+          },
+          "profile": {
+            "additionalProperties": false,
+            "properties": {
+              "first_name": {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              "full_name": {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              "last_name": {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              "username": {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "username",
+              "first_name",
+              "last_name",
+              "full_name"
+            ],
+            "type": "object"
+          },
+          "retain_guest_data": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "profile",
+          "retain_guest_data"
+        ],
+        "type": "object"
+      },
+      "PasswordSignUpResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "guest_claim": {
+            "additionalProperties": true,
+            "nullable": true,
+            "type": "object"
+          },
+          "schema_version": {
+            "enum": [
+              "1.0"
+            ],
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "verification_required": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "schema_version",
+          "verification_required",
+          "user_id",
+          "guest_claim"
+        ],
+        "type": "object"
+      },
+      "PublicConfigResponse": {
+        "properties": {
+          "exchange_v2_only_mode": {
+            "type": "boolean"
+          },
+          "feature_flags": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "mcp_hub_url": {
+            "nullable": true,
+            "type": "string"
+          },
+          "skills_hub_url": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RecoveryConfirmRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "new_password": {
+            "maxLength": 1024,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "new_password"
+        ],
+        "type": "object"
+      },
+      "RuleCreateRequest": {
+        "properties": {
+          "actions": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "description": {
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "example": "agent",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SandboxKeyRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "usecase": {
+            "type": "string"
+          },
+          "user_id": {
+            "description": "Optional Supabase user id (uuid) for hosted flows.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "usecase"
+        ],
+        "type": "object"
+      },
+      "SandboxKeyResponse": {
+        "properties": {
+          "key": {
+            "example": "TITAN-XXXXXXXXXXXXXXXXXXXXXXXX",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "SkillInstallRequest": {
+        "properties": {
+          "skill_id": {
+            "description": "Alias for skill_name.",
+            "type": "string"
+          },
+          "skill_name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookDeliveriesResponse": {
+        "properties": {
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/WebhookDelivery"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookDelivery": {
+        "properties": {
+          "attempt_count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "endpoint_id": {
+            "type": "string"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_attempt_at": {
+            "nullable": true,
+            "type": "string"
+          },
+          "last_error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "last_http_status": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "next_attempt_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookEndpoint": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "secret": {
+            "description": "Only returned when created or rotated.",
+            "nullable": true,
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookEndpointCreateRequest": {
+        "properties": {
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "url": {
+            "description": "Must be https://...",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "WebhookEndpointCreateResponse": {
+        "properties": {
+          "endpoint": {
+            "$ref": "#/components/schemas/WebhookEndpoint"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "type": "object"
+      },
+      "WebhookEndpointUpdateRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rotate_secret": {
+            "default": false,
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookEndpointUpdateResponse": {
+        "properties": {
+          "endpoint": {
+            "$ref": "#/components/schemas/WebhookEndpoint"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "type": "object"
+      },
+      "WebhookEndpointsResponse": {
+        "properties": {
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/WebhookEndpoint"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookEventsResponse": {
+        "properties": {
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookTestRequest": {
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "endpoint_id": {
+            "type": "string"
+          },
+          "event_type": {
+            "example": "webhook.test",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebhookTestResponse": {
+        "properties": {
+          "deliveries": {
+            "type": "integer"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "status": {
+            "example": "queued",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "in": "header",
+        "name": "X-Api-Key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "Current Eventium control-plane API for identity and sessions, entitlements, chat and runtime orchestration, API keys, webhooks, hosted MCP, skills, rules, documents, media, marketplace, guest lifecycle, and workspace operations.\n\nThis document is the supported developer contract: public, developer and account-flow operations, each annotated with x-eventium-tier. Platform and memory-engine administration operations are enforced but deliberately not advertised here; omission is not an access control. Tiers and reasoning: https://developer.eventium.ai/docs/reference/api-surface.html",
+    "title": "Eventium API",
+    "version": "2026-12-10.1",
+    "x-eventium-error-codes-published": 15,
+    "x-eventium-omitted-operations": 48,
+    "x-eventium-omitted-schemas": 9,
+    "x-eventium-omitted-security-schemes": [
+      "BearerAuth",
+      "GuestCookie",
+      "PreauthCookie",
+      "RecoveryCookie",
+      "SessionCookie"
+    ],
+    "x-eventium-operations": 42,
+    "x-eventium-operations-digest": "e5b2d791ebd21ec0",
+    "x-eventium-surface": "developer-contract"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/api/api-keys": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyListResponse"
+                }
+              }
+            },
+            "description": "Keys"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "List API keys (metadata only)",
+        "tags": [
+          "API Keys"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyCreateRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreateResponse"
+                }
+              }
+            },
+            "description": "Key created"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (plan/entitlement)"
+          }
+        },
+        "summary": "Create API key (returns raw key once)",
+        "tags": [
+          "API Keys"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/api-keys/{key_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Revoke API key",
+        "tags": [
+          "API Keys"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "maxProperties": 0,
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Session revoked"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          }
+        },
+        "security": [],
+        "summary": "Revoke the server web session and clear canonical cookies",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/oauth/callback": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Redirect to the stored allowlisted Chat path"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "security": [],
+        "summary": "Consume the Google PKCE code and issue a canonical web session",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/oauth/google/start": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Allowlisted relative Chat path only",
+            "in": "query",
+            "name": "return_to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the configured Supabase Google authorization URL"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Start browser-bound Google OAuth with server-held PKCE",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/recovery/callback": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Redirect to https://chat.eventium.ai/reset-password"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "security": [],
+        "summary": "Consume a one-time PKCE recovery code and issue a recovery-only cookie",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/recovery/confirm": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Password updated; recovery state consumed"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "security": [],
+        "summary": "Consume the recovery-only session, update the password and revoke web sessions",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/reset": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetResponse"
+                }
+              }
+            },
+            "description": "Recovery request accepted"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Start a browser-bound PKCE password-recovery flow",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/sign-in": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordSignInResponse"
+                }
+              }
+            },
+            "description": "Authenticated HttpOnly session"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Verify a password and rotate pre-auth or guest state into a web session",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/password/sign-up": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordSignUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordSignUpResponse"
+                }
+              }
+            },
+            "description": "Verification required"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Create a verification-required password identity",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/auth/session": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            },
+            "description": "Current actor and one newly rotated in-memory CSRF token",
+            "headers": {
+              "Cache-Control": {
+                "example": "private, no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "503": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Bootstrap or resume the canonical browser session and rotate CSRF",
+        "tags": [
+          "Authentication"
+        ],
+        "x-eventium-tier": "auth_flow",
+        "x-eventium-tier-evidence": "browser sign-in / account flow"
+      }
+    },
+    "/api/chat/stream": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "attachment_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "client_request_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "context": {
+                    "type": "object"
+                  },
+                  "message": {
+                    "required": [
+                      "id",
+                      "content"
+                    ],
+                    "type": "object"
+                  },
+                  "mode": {
+                    "enum": [
+                      "auto",
+                      "write",
+                      "rule"
+                    ]
+                  },
+                  "rule": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "schema_version": {
+                    "const": "1.0"
+                  },
+                  "thread_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "thread_id",
+                  "client_request_id",
+                  "message",
+                  "mode"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "eventium.chat.event.v1 NDJSON stream"
+          }
+        },
+        "summary": "Run an Atlas-backed chat request and stream canonical events",
+        "tags": [
+          "Unified Chat"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability single_agent"
+      }
+    },
+    "/api/chat/threads": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Thread page"
+          }
+        },
+        "summary": "List owner-scoped threads",
+        "tags": [
+          "Unified Chat"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability single_agent"
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "channel_id": {
+                    "description": "Authorized channel context; cannot also select a project.",
+                    "format": "uuid",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "client_thread_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "mode": {
+                    "enum": [
+                      "single",
+                      "multi"
+                    ]
+                  },
+                  "project_id": {
+                    "format": "uuid",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "schema_version": {
+                    "const": "1.0"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "workspace_id": {
+                    "format": "uuid",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "client_thread_id",
+                  "mode"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "ThreadV1, including nullable channel_id for canonical channel context."
+          }
+        },
+        "summary": "Create a normalized thread",
+        "tags": [
+          "Unified Chat"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability single_agent"
+      }
+    },
+    "/api/dev/agent/models": {
+      "get": {
+        "description": "The catalogue is explicit rather than pass-through, so an unknown model id is a 422 from this gateway rather than an opaque provider error. `available` reflects a live check of the provider's configuration at request time; an unavailable model is listed with `unavailable_reason` rather than omitted, so a client can explain the absence instead of silently losing a choice.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "models": {
+                      "items": {
+                        "$ref": "#/components/schemas/DevAgentModel"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "models"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The catalogue, with per-model availability",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlates this response with the service's logs. Present on every response from these routes, including errors.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentError"
+                }
+              }
+            },
+            "description": "No credential, or one that could not be verified (`AUTHENTICATION_REQUIRED`)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentError"
+                }
+              }
+            },
+            "description": "The credential is not authorized for this operation"
+          }
+        },
+        "summary": "List the models the developer agent may route to",
+        "tags": [
+          "Developer Agent"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/dev/agent/turn": {
+      "post": {
+        "description": "One request is one turn and one metered unit, regardless of token count: the platform's accounting contract is request-based, and token usage is recorded separately when a provider reports it. The capability lease is reserved before the provider is called and committed when the provider accepts the request, so a client that disconnects mid-stream is still charged for work the provider performed.\n\nThe response is `text/event-stream`. A stream that ends without a `turn_end` event is an incomplete turn, not a finished one \u2014 a client must distinguish them, because a dropped connection and a model with nothing more to say are otherwise identical.\n\nSupply `Idempotency-Key` to make a retry safe. A reused key whose body differs is a 409.",
+        "parameters": [
+          {
+            "description": "Makes a retried turn safe to send. Reusing a key with a different body is refused with 409 rather than silently served from the first turn.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevAgentTurnRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentTurnEvent"
+                }
+              }
+            },
+            "description": "An SSE stream of turn events. See `DevAgentTurnEvent` for the event payloads; each arrives as one `data:` line.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "example": "no-cache, no-transform",
+                  "type": "string"
+                }
+              },
+              "X-Accel-Buffering": {
+                "description": "`no`, so an intermediary does not buffer the stream into a single response.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Correlates this turn with the service's logs.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentError"
+                }
+              }
+            },
+            "description": "No credential, or one that could not be verified (`AUTHENTICATION_REQUIRED`)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentError"
+                }
+              }
+            },
+            "description": "The credential is not authorized for this operation"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentError"
+                }
+              }
+            },
+            "description": "No provider is configured for the requested model (`MODEL_NOT_AVAILABLE`)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentError"
+                }
+              }
+            },
+            "description": "`IDEMPOTENCY_KEY_REUSED` \u2014 the key was already used for a different request"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentError"
+                }
+              }
+            },
+            "description": "The request did not satisfy the contract (`INVALID_MESSAGES`, `INVALID_TOOL_SCHEMA`)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentError"
+                }
+              }
+            },
+            "description": "A quota or rate refusal. `details.scope` distinguishes them: `rate` is a short-window limit worth retrying, a budget refusal is not."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAgentError"
+                }
+              }
+            },
+            "description": "The provider did not respond, or the usage reservation did not complete, and the turn was not started. Fails closed: an unmeterable turn is refused rather than run unmetered. Does NOT assert reachability -- a refusal by the usage authority and an unreachable one are both reported here, and the distinction is not available to the caller."
+          }
+        },
+        "summary": "Run one governed agent turn, streamed as Server-Sent Events",
+        "tags": [
+          "Developer Agent"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/developer/mcp-test/catalog": {
+      "get": {
+        "description": "Published because it is the only operation that reports a key's own `api_key_scopes`. Without it a developer refused by the scope gate (`capability_not_in_key_scopes`) cannot discover what their key actually carries -- and under API_KEY_CONTRACT_STRICT the one route that could tell them would itself be refused for being undescribed. Publishing it is a precondition for enabling scope enforcement.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeveloperMcpTestCatalog"
+                }
+              }
+            },
+            "description": "The allowlist, and the calling credential's scopes"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Read the MCP browser-testing allowlist and this credential's scopes",
+        "tags": [
+          "MCP"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/documents/ingest": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentsIngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentsIngestResponse"
+                }
+              }
+            },
+            "description": "Queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "Ingest a document (mock queue)",
+        "tags": [
+          "Documents"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/health": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Health",
+        "tags": [
+          "Gateway"
+        ],
+        "x-eventium-tier": "public",
+        "x-eventium-tier-evidence": "no authentication required"
+      }
+    },
+    "/api/health/deps": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepsHealthResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dependencies unavailable"
+          }
+        },
+        "security": [],
+        "summary": "Dependency health",
+        "tags": [
+          "Gateway"
+        ],
+        "x-eventium-tier": "public",
+        "x-eventium-tier-evidence": "no authentication required"
+      }
+    },
+    "/api/marketplace/listings": {
+      "get": {
+        "description": "Returns listings visible to the caller: live public listings, plus the caller's own at any status. Requires the `marketplace_browse` capability. On an account without the Exchange entitlement this answers 403 CAPABILITY_DENIED, which is the entitlement gate and not a statement about the listing.",
+        "operationId": "listMarketplaceListings",
+        "parameters": [
+          {
+            "description": "Exact match on the frozen listing kind set.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "agent",
+                "hosted_agent_access",
+                "bank_copy_license",
+                "domain_membership"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact match.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque. Pass back the `next_cursor` from the previous page; do not construct one.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceListingPage"
+                }
+              }
+            },
+            "description": "A page of listings."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "CAPABILITY_DENIED -- the caller lacks `marketplace_browse`. Not retryable."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "UPSTREAM_UNAVAILABLE -- retryable with backoff. Honour `error.retryable`, not the status class."
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "List visible versioned listings",
+        "tags": [
+          "Marketplace"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability marketplace_browse"
+      },
+      "post": {
+        "description": "Creates a listing owned by the authenticated identity, and its version 1 manifest. Requires the `marketplace_publish` capability.\n\nPublication is gated separately: `status: \"live\"` is refused with MARKETPLACE_PUBLICATION_NOT_READY until the review and package-validation worker is enabled, so this operation creates a draft or submits for review and never publishes. A paid listing additionally requires the commercial policy to be enabled.\n\nThe manifest is a non-executable publication envelope. A publisher may DESCRIBE requested permissions; it cannot pre-grant any of them, and an unknown permission key is refused.",
+        "operationId": "createMarketplaceListing",
+        "parameters": [
+          {
+            "description": "Replaying the same key with the same body returns the original response. The same key with a different body is 409 IDEMPOTENCY_CONFLICT.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceListingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "listing": {
+                      "$ref": "#/components/schemas/MarketplaceListing"
+                    },
+                    "schema_version": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "CAPABILITY_DENIED -- lacks `marketplace_publish`, or paid publication is not enabled. Not retryable."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_CONFLICT -- same `Idempotency-Key`, different body."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED -- read `error.details.field`. Never retry; fix the request."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR -- the envelope states `retryable: false`; do not retry."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "MARKETPLACE_PUBLICATION_NOT_READY -- `status: \"live\"` was requested and the publication worker is not enabled. **Not retryable despite the 503.**"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Create a seller-owned versioned listing",
+        "tags": [
+          "Marketplace"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability marketplace_publish"
+      }
+    },
+    "/api/marketplace/listings/{listing_id}/install": {
+      "post": {
+        "description": "Installs a listing into a personal or workspace context under an EXPLICIT, deny-by-default policy. Requires the `marketplace_install` capability.\n\nThe manifest states what the publisher REQUESTS; this request states what the installer GRANTS. They are different objects and a surface must not present one as the other. `permissions.use_agent` must be explicitly `true` -- there is no implicit yes -- and an unknown permission key is refused rather than ignored.\n\nInstallation records a configuration. It does not authorize execution: privileged execution remains subject to Apex governance.",
+        "operationId": "installMarketplaceListing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceInstallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "installation": {
+                      "type": "object"
+                    },
+                    "schema_version": {
+                      "type": "string"
+                    },
+                    "status_url": {
+                      "description": "Poll this for installation state.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Installation accepted and queued."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "CAPABILITY_DENIED -- lacks `marketplace_install`. Or SUBSCRIPTION_REQUIRED (`capability: marketplace_purchase`) when a paid listing has no active licence. Distinguish by `error.code`, not by status. Not retryable.\n\nNote: the CAPABILITY_DENIED branch on this operation does not always carry a `capability` field, so key on `code` first."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "RESOURCE_NOT_FOUND -- the listing is not visible to this caller. Also returned instead of 403 where 403 would confirm existence."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED -- read `error.details.field`. Or MARKETPLACE_PACKAGE_NOT_INSTALLABLE when the listing's kind does not deliver by installation (only `agent` installs). Never retry either."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR -- the envelope states `retryable: false`; do not retry."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "MARKETPLACE_INSTALLER_NOT_READY -- the installation worker is not enabled. **Not retryable despite the 503**; the envelope states `retryable: false`."
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Queue a licensed/free server-side installation",
+        "tags": [
+          "Marketplace"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability marketplace_install"
+      }
+    },
+    "/api/mcp/tools": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpToolsResponse"
+                }
+              }
+            },
+            "description": "Tools"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "List MCP tools available to the user",
+        "tags": [
+          "MCP"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/mcp/tools/install": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpToolInstallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Installed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "Install/claim an MCP tool template",
+        "tags": [
+          "MCP"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/mcp/tools/invoke": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpToolInvokeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invocation result"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "Invoke an MCP tool implementation by name",
+        "tags": [
+          "MCP"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/me/capabilities": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workspace_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityDocumentV1"
+                }
+              }
+            },
+            "description": "One-scope CapabilityDocumentV1"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown or unowned scope"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Entitlement authority unavailable; fails closed"
+          }
+        },
+        "summary": "Resolve the selected personal or workspace capability document",
+        "tags": [
+          "Capabilities"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/me/scopes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Scope page"
+          }
+        },
+        "summary": "List authorized product-safe scopes",
+        "tags": [
+          "Capabilities"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/media/uploads/init": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exact private media runtime DTO"
+          }
+        },
+        "summary": "Owner-authenticated X multipart initialization facade",
+        "tags": [
+          "Media"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability media_upload"
+      }
+    },
+    "/api/public-config": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicConfigResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Public runtime config",
+        "tags": [
+          "Gateway"
+        ],
+        "x-eventium-tier": "public",
+        "x-eventium-tier-evidence": "no authentication required"
+      }
+    },
+    "/api/skills": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Skills"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "List skills (published by default)",
+        "tags": [
+          "Skills"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/skills/install": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillInstallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Installed/enabled"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "Install/enable a skill (toggle)",
+        "tags": [
+          "Skills"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/deliveries": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveriesResponse"
+                }
+              }
+            },
+            "description": "Deliveries"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "List webhook deliveries",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/endpoints": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpointsResponse"
+                }
+              }
+            },
+            "description": "Endpoints"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "List webhook endpoints",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookEndpointCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpointCreateResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "Create webhook endpoint (returns secret once)",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/endpoints/{endpoint_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "endpoint_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hard",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted/disabled"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Disable webhook endpoint (or hard-delete with ?hard=true)",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "endpoint_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookEndpointUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpointUpdateResponse"
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Update webhook endpoint",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/events": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEventsResponse"
+                }
+              }
+            },
+            "description": "Events"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "List supported webhook event types",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/webhooks/test": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookTestRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookTestResponse"
+                }
+              }
+            },
+            "description": "Queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          }
+        },
+        "summary": "Queue a test webhook event delivery",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "authenticated (session or X-Api-Key)"
+      }
+    },
+    "/api/workspaces/{workspace_id}/agent-selection": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "agent_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Runtime selection plus native status tuple"
+          }
+        },
+        "summary": "Select an existing agent without implicit creation",
+        "tags": [
+          "Runtime"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability multi_agent"
+      }
+    },
+    "/api/workspaces/{workspace_id}/memory-selection": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "agent_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "bank_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "domain_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "zone_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent_id",
+                  "domain_id",
+                  "zone_id",
+                  "bank_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Runtime selection plus native status tuple"
+          }
+        },
+        "summary": "Select an existing domain, zone and bank",
+        "tags": [
+          "Runtime"
+        ],
+        "x-eventium-tier": "developer",
+        "x-eventium-tier-evidence": "capability multi_agent"
+      }
+    }
+  },
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "servers": [
+    {
+      "description": "Eventium production API gateway",
+      "url": "https://api.eventium.ai"
+    }
+  ],
+  "tags": [
+    {
+      "description": "Health and public runtime configuration routes.",
+      "name": "Gateway"
+    },
+    {
+      "description": "API-owned HttpOnly browser sessions, PKCE and recovery.",
+      "name": "Authentication"
+    },
+    {
+      "description": "Create and manage long-lived API keys.",
+      "name": "API Keys"
+    },
+    {
+      "description": "Webhook event types, endpoints, deliveries, and test runs.",
+      "name": "Webhooks"
+    },
+    {
+      "description": "List, install, and invoke MCP tools.",
+      "name": "MCP"
+    },
+    {
+      "description": "List and install skills.",
+      "name": "Skills"
+    },
+    {
+      "description": "Document intake and queue-style validation routes.",
+      "name": "Documents"
+    },
+    {
+      "description": "Normalized thread, request and event contracts.",
+      "name": "Unified Chat"
+    },
+    {
+      "description": "One-scope product entitlement decisions.",
+      "name": "Capabilities"
+    },
+    {
+      "description": "Server-managed Atlas runtime context.",
+      "name": "Runtime"
+    },
+    {
+      "description": "Authenticated facade to the durable private X media runtime.",
+      "name": "Media"
+    },
+    {
+      "description": "Versioned catalog and installation ledger.",
+      "name": "Marketplace"
+    },
+    {
+      "description": "The governed turn endpoint used by the Eventium CLI and the VS Code extension. The client declares its own tools and executes them locally; the gateway routes to a provider, meters the turn and streams the result.",
+      "name": "Developer Agent"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "Gateway",
+      "tags": [
+        "Gateway",
+        "Authentication",
+        "API Keys",
+        "Webhooks",
+        "MCP",
+        "Skills",
+        "Documents",
+        "Unified Chat",
+        "Capabilities",
+        "Runtime",
+        "Media",
+        "Marketplace",
+        "Developer Agent"
+      ]
+    }
+  ]
+}
